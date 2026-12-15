@@ -11,6 +11,7 @@
     overview: null,
     snippet: "curl",
     activePresetId: "groq",
+    autoFilledKeyName: "",
     pgAbort: null,
     cooldownTicker: null,
   };
@@ -240,75 +241,56 @@
     }
 
     container.innerHTML = `
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>نام و پرووایدر</th>
-              <th>کلید و مدل پیش‌فرض</th>
-              <th>وضعیت سلامت</th>
-              <th>موفق / خطا</th>
-              <th>عملیات</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${state.keys
-              .map((k) => {
-                let statusHtml = `<span class="badge badge-ok">سالم</span>`;
-                if (!k.enabled) {
-                  statusHtml = `<span class="badge badge-neutral">غیرفعال</span>`;
-                } else if (k.cooldown_remaining_secs > 0) {
-                  statusHtml = `<span class="badge badge-warn tabular-nums" data-cd-id="${esc(k.id)}">Cooldown: ${k.cooldown_remaining_secs}s</span>`;
-                }
-                const modelCds = (k.model_cooldowns || [])
-                  .map(
-                    (mc) =>
-                      `<div class="muted" style="font-size:11px" dir="ltr">${esc(mc.model)}: ${mc.remaining_secs}s</div>`
-                  )
-                  .join("");
-                const errLine = k.last_error
-                  ? `<div class="key-error-line" title="${esc(k.last_error)}" dir="ltr">${esc(k.last_error)}</div>`
-                  : "";
-                return `
-                  <tr>
-                    <td>
-                      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-                        <strong dir="ltr">${esc(k.name)}</strong>
-                        <span class="badge badge-provider">${esc(k.provider)}</span>
-                      </div>
-                      <div class="muted" style="font-size:11.5px;margin-top:2px" dir="ltr">${esc(k.base_url)}</div>
-                    </td>
-                    <td>
-                      <div class="mono" dir="ltr">${esc(k.default_model)}</div>
-                      <div class="muted mono" style="font-size:11.5px" dir="ltr">${k.has_api_key ? esc(k.api_key_masked) : "بدون کلید"}</div>
-                    </td>
-                    <td>
-                      ${statusHtml}
-                      ${modelCds}
-                      ${errLine}
-                    </td>
-                    <td class="tabular-nums">
-                      <span class="text-ok">${k.success_count}</span> / <span class="text-danger">${k.error_count}</span>
-                    </td>
-                    <td>
-                      <div class="row-actions">
-                        <button type="button" class="btn btn-secondary btn-xs" data-key-act="test" data-id="${esc(k.id)}">تست</button>
-                        ${
-                          k.cooldown_remaining_secs > 0 || k.last_error
-                            ? `<button type="button" class="btn btn-secondary btn-xs" data-key-act="reset" data-id="${esc(k.id)}">ریست</button>`
-                            : ""
-                        }
-                        <button type="button" class="btn btn-secondary btn-xs" data-key-act="edit" data-id="${esc(k.id)}">ویرایش</button>
-                        <button type="button" class="btn btn-ghost btn-xs" data-key-act="toggle" data-id="${esc(k.id)}">${k.enabled ? "غیرفعال" : "فعال"}</button>
-                        <button type="button" class="btn btn-danger btn-xs" data-key-act="delete" data-id="${esc(k.id)}">حذف</button>
-                      </div>
-                    </td>
-                  </tr>
-                `;
-              })
-              .join("")}
-          </tbody>
-        </table>
+      <div class="keys-list">
+        ${state.keys
+          .map((k) => {
+            let statusHtml = `<span class="badge badge-ok">سالم</span>`;
+            if (!k.enabled) {
+              statusHtml = `<span class="badge badge-neutral">غیرفعال</span>`;
+            } else if (k.cooldown_remaining_secs > 0) {
+              statusHtml = `<span class="badge badge-warn tabular-nums" data-cd-id="${esc(k.id)}">Cooldown: ${k.cooldown_remaining_secs}s</span>`;
+            }
+            const modelCds = (k.model_cooldowns || [])
+              .map(
+                (mc) =>
+                  `<span class="badge badge-warn tabular-nums" dir="ltr">${esc(mc.model)}: ${mc.remaining_secs}s</span>`
+              )
+              .join("");
+            const errLine = k.last_error
+              ? `<div class="key-error-line" title="${esc(k.last_error)}" dir="ltr">${esc(k.last_error)}</div>`
+              : "";
+            return `
+              <article class="key-card">
+                <div class="key-card-top">
+                  <div class="key-card-title">
+                    <strong dir="ltr">${esc(k.name)}</strong>
+                    <span class="badge badge-provider">${esc(k.provider)}</span>
+                    ${statusHtml}
+                    ${modelCds}
+                  </div>
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-secondary btn-xs" data-key-act="test" data-id="${esc(k.id)}">تست</button>
+                    ${
+                      k.cooldown_remaining_secs > 0 || k.last_error
+                        ? `<button type="button" class="btn btn-secondary btn-xs" data-key-act="reset" data-id="${esc(k.id)}">ریست</button>`
+                        : ""
+                    }
+                    <button type="button" class="btn btn-secondary btn-xs" data-key-act="edit" data-id="${esc(k.id)}">ویرایش</button>
+                    <button type="button" class="btn btn-ghost btn-xs" data-key-act="toggle" data-id="${esc(k.id)}">${k.enabled ? "غیرفعال" : "فعال"}</button>
+                    <button type="button" class="btn btn-danger btn-xs" data-key-act="delete" data-id="${esc(k.id)}">حذف</button>
+                  </div>
+                </div>
+                <div class="key-card-meta">
+                  <span class="key-meta-item">مدل: <code dir="ltr" title="${esc(k.default_model)}">${esc(k.default_model)}</code></span>
+                  <span class="key-meta-item">کلید: <code dir="ltr">${k.has_api_key ? esc(k.api_key_masked) : "بدون کلید"}</code></span>
+                  <span class="key-meta-item">آدرس: <code dir="ltr" title="${esc(k.base_url)}">${esc(k.base_url)}</code></span>
+                  <span class="key-meta-item tabular-nums">موفق/خطا: <strong class="text-ok">${k.success_count}</strong> / <strong class="text-danger">${k.error_count}</strong></span>
+                </div>
+                ${errLine}
+              </article>
+            `;
+          })
+          .join("")}
       </div>
     `;
   }
@@ -461,9 +443,12 @@
     $("kf-base-url").value = p.default_base_url;
     $("kf-model").value = p.example_model;
     $("kf-cf-account").value = "";
-    if (!$("kf-id").value && !$("kf-name").value.trim()) {
+    const curName = $("kf-name").value.trim();
+    if (!$("kf-id").value && (!curName || curName === state.autoFilledKeyName)) {
       const count = state.keys.filter((k) => k.provider === presetId).length + 1;
-      $("kf-name").value = `${presetId}-${count}`;
+      const suggested = `${presetId}-${count}`;
+      $("kf-name").value = suggested;
+      state.autoFilledKeyName = suggested;
     }
   }
 
@@ -489,6 +474,7 @@
       $("key-dialog-title").textContent = "افزودن کلید سرویس‌دهنده";
       $("kf-id").value = "";
       $("kf-name").value = "";
+      state.autoFilledKeyName = "";
       $("kf-api-key").value = "";
       $("kf-api-key").placeholder = "gsk_... / AIza... / sk-or-...";
       $("kf-secret-label").textContent = "API Key";

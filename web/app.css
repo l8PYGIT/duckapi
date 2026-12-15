@@ -629,6 +629,65 @@ tbody tr:last-child td {
   border-bottom: none;
 }
 
+.keys-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.key-card {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.key-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.key-card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.key-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--fg-muted);
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.key-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.key-meta-item code {
+  color: var(--fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 280px;
+}
+
 .row-actions {
   display: flex;
   align-items: center;
@@ -790,8 +849,10 @@ tbody tr:last-child td {
   background: var(--bg);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 14px;
+  padding: 14px 68px 14px 14px;
   overflow-x: auto;
+  direction: ltr;
+  text-align: left;
 }
 
 .code-box pre {
@@ -804,7 +865,8 @@ tbody tr:last-child td {
 .copy-floating {
   position: absolute;
   top: 10px;
-  inset-inline-end: 10px;
+  right: 10px;
+  left: auto;
 }
 
 /* Empty & Loading States */
@@ -948,7 +1010,7 @@ dialog::backdrop {
 .toast-root {
   position: fixed;
   bottom: 18px;
-  inset-inline-start: 18px;
+  inset-inline-end: 18px;
   display: flex;
   flex-direction: column;
   gap: 8px;
