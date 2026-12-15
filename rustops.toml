@@ -22,7 +22,7 @@ required = ["ADMIN_PASSWORD", "DATABASE_PATH"]
 [healthcheck]
 type = "http"
 path = "/health"
-timeout_secs = 5
+timeout_secs = 10
 
 [deployment]
 rollback_on_failure = true

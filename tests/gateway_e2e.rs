@@ -139,7 +139,7 @@ async fn cross_provider_auto_pool_failover_and_sse_streaming() {
         name: "a-groq-1".into(),
         provider: "groq".into(),
         base_url: url_a,
-        api_key: "gsk_secret_a".into(),
+        api_key: "demo_token_a".into(),
         default_model: "llama-3.3-70b-versatile".into(),
         extra_headers: BTreeMap::new(),
         enabled: true,
@@ -149,7 +149,7 @@ async fn cross_provider_auto_pool_failover_and_sse_streaming() {
         name: "b-gemini-1".into(),
         provider: "gemini".into(),
         base_url: url_b,
-        api_key: "AIza_secret_b".into(),
+        api_key: "demo_token_b".into(),
         default_model: "gemini-2.5-flash".into(),
         extra_headers: BTreeMap::new(),
         enabled: true,
@@ -239,7 +239,7 @@ async fn same_key_multi_model_fallback_and_openrouter_slug_and_404_safety() {
             name: "gemini-multi".into(),
             provider: "gemini".into(),
             base_url: url_gem,
-            api_key: "AIza_multi".into(),
+            api_key: "demo_multi_token".into(),
             default_model: "gemini-2.5-flash".into(),
             extra_headers: BTreeMap::new(),
             enabled: true,
@@ -250,7 +250,7 @@ async fn same_key_multi_model_fallback_and_openrouter_slug_and_404_safety() {
             name: "or-1".into(),
             provider: "openrouter".into(),
             base_url: url_or,
-            api_key: "sk-or-secret".into(),
+            api_key: "demo_or_token".into(),
             default_model: "openrouter/free".into(),
             extra_headers: BTreeMap::new(),
             enabled: true,
@@ -429,7 +429,7 @@ async fn key_wide_401_skips_same_key_in_remaining_pool_members() {
             name: "bad-groq".into(),
             provider: "groq".into(),
             base_url: url_401,
-            api_key: "gsk_bad".into(),
+            api_key: "demo_bad_token".into(),
             default_model: "m1".into(),
             extra_headers: BTreeMap::new(),
             enabled: true,
@@ -440,7 +440,7 @@ async fn key_wide_401_skips_same_key_in_remaining_pool_members() {
             name: "good-groq".into(),
             provider: "groq".into(),
             base_url: url_ok,
-            api_key: "gsk_good".into(),
+            api_key: "demo_good_token".into(),
             default_model: "m3".into(),
             extra_headers: BTreeMap::new(),
             enabled: true,
@@ -555,7 +555,7 @@ async fn admin_auth_key_masking_pool_crud_and_playground() {
     let cookie_pair = set_cookie.split(';').next().unwrap().to_string();
 
     // 4. Create upstream key via admin API -> verify raw secret is NEVER returned in GET /admin/api/keys
-    let secret_raw = "gsk_very_secret_token_abcd";
+    let secret_raw = "demo_panel_token_abcd";
     let create_key = app
         .clone()
         .oneshot(
@@ -583,7 +583,7 @@ async fn admin_auth_key_masking_pool_crud_and_playground() {
     let created_json = read_json(create_key).await;
     let key_id = created_json["key"]["id"].as_str().unwrap().to_string();
     assert!(!created_json.to_string().contains(secret_raw));
-    assert_eq!(created_json["key"]["api_key_masked"], "gsk_••••abcd");
+    assert_eq!(created_json["key"]["api_key_masked"], "demo••••abcd");
 
     let list_keys = app
         .clone()

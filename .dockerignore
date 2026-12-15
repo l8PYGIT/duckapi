@@ -11,5 +11,6 @@ data
 *.sqlite3
 *.log
 docs
+tests
 README.md
 .DS_Store

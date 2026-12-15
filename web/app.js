@@ -681,7 +681,7 @@
       $("kf-name").value = "";
       state.autoFilledKeyName = "";
       $("kf-api-key").value = "";
-      $("kf-api-key").placeholder = "gsk_... / AIza... / sk-or-...";
+      $("kf-api-key").placeholder = "کلید API سرویس‌دهنده را وارد کنید";
       $("kf-secret-label").textContent = "API Key";
       $("kf-headers").value = "";
       $("kf-enabled").checked = true;

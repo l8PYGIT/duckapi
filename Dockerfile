@@ -4,7 +4,8 @@ FROM rust:1-bookworm AS builder
 WORKDIR /app
 
 # Limit parallel jobs for constrained VPS hosts (2 vCPU / 4 GiB RAM)
-ENV CARGO_BUILD_JOBS=2
+ENV CARGO_BUILD_JOBS=2 \
+    CARGO_NET_RETRY=5
 
 COPY Cargo.toml Cargo.lock ./
 COPY src ./src
@@ -12,7 +13,7 @@ COPY web ./web
 
 RUN --mount=type=cache,target=/usr/local/cargo/registry \
     --mount=type=cache,target=/usr/local/cargo/git \
-    --mount=type=cache,target=/app/target \
+    --mount=type=cache,id=duckapi-target,target=/app/target \
     cargo build --release --locked && \
     cp /app/target/release/duckapi /app/duckapi
 

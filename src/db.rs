@@ -1004,13 +1004,13 @@ mod tests {
                 name: "groq-1".into(),
                 provider: "groq".into(),
                 base_url: "https://api.groq.com/openai/v1".into(),
-                api_key: "gsk_super_secret_1234".into(),
+                api_key: "demo_test_token_1234".into(),
                 default_model: "llama-3.3-70b-versatile".into(),
                 extra_headers: BTreeMap::new(),
                 enabled: true,
             })
             .unwrap();
-        assert_eq!(created.api_key, "gsk_super_secret_1234");
+        assert_eq!(created.api_key, "demo_test_token_1234");
 
         // Update with empty api_key -> preserves original secret
         let updated = db
@@ -1029,12 +1029,12 @@ mod tests {
             )
             .unwrap()
             .unwrap();
-        assert_eq!(updated.api_key, "gsk_super_secret_1234");
+        assert_eq!(updated.api_key, "demo_test_token_1234");
         assert_eq!(updated.default_model, "llama-3.1-8b-instant");
 
         // Public projection masks secret
         let public = updated.to_public(now_unix(), vec![]);
-        assert_eq!(public.api_key_masked, "gsk_••••1234");
+        assert_eq!(public.api_key_masked, "demo••••1234");
     }
 
     #[test]
@@ -1067,7 +1067,7 @@ mod tests {
                 name: "gemini-1".into(),
                 provider: "gemini".into(),
                 base_url: "https://generativelanguage.googleapis.com/v1beta/openai".into(),
-                api_key: "AIza_secret_key_9999".into(),
+                api_key: "demo_gemini_token_9999".into(),
                 default_model: "gemini-2.5-flash".into(),
                 extra_headers: BTreeMap::new(),
                 enabled: true,

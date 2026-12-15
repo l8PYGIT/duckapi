@@ -190,7 +190,7 @@ mod tests {
     fn masks_secrets_safely() {
         assert_eq!(mask_secret(""), "");
         assert_eq!(mask_secret("short"), "••••••••");
-        assert_eq!(mask_secret("gsk_1234567890abcdef"), "gsk_••••cdef");
+        assert_eq!(mask_secret("demo_1234567890abcdef"), "demo••••cdef");
     }
 
     #[test]
