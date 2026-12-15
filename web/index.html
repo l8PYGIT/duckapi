@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#020617">
+  <meta name="theme-color" content="#060913">
   <title>DuckAPI — گیت‌وی چندپرووایدری هوش مصنوعی</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,16 +19,16 @@
         <div class="brand-mark" aria-hidden="true">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
         </div>
-        <div>
-          <h1>DuckAPI Gateway</h1>
-          <p class="muted">پنل مدیریت کلیدها و استخرهای OpenAI-Compatible</p>
+        <div class="brand-text">
+          <h1><span dir="ltr" class="ltr-inline">DuckAPI Gateway</span></h1>
+          <p class="muted">پنل مدیریت کلیدها و استخرهای سازگار با OpenAI</p>
         </div>
       </div>
 
       <form id="login-form" class="stack-md">
         <label class="field">
           <span>رمز عبور ادمین</span>
-          <div class="input-with-action">
+          <div class="input-with-action" dir="ltr">
             <input id="login-password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" enterkeyhint="go" required autofocus placeholder="ADMIN_PASSWORD" dir="ltr">
             <button type="button" class="input-eye-btn" data-toggle-secret="login-password" aria-label="نمایش یا مخفی‌سازی رمز">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -49,30 +49,30 @@
           <div class="brand-mark" aria-hidden="true">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
           </div>
-          <div>
-            <div class="brand-name">DuckAPI</div>
-            <div class="brand-sub" dir="ltr">OpenAI Pool Gateway</div>
+          <div class="brand-text">
+            <div class="brand-name"><span dir="ltr" class="ltr-inline">DuckAPI</span></div>
+            <div class="brand-sub"><span dir="ltr" class="ltr-inline">OpenAI Pool Gateway</span></div>
           </div>
         </div>
       </div>
 
       <nav class="nav-list" aria-label="ناوبری اصلی">
         <button type="button" class="nav-item is-active" data-tab="overview">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
           <span>داشبورد و تست زنده</span>
         </button>
         <button type="button" class="nav-item" data-tab="keys">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
           <span>کلیدهای سرویس‌دهنده</span>
           <span id="nav-badge-keys" class="nav-count tabular-nums">0</span>
         </button>
         <button type="button" class="nav-item" data-tab="pools">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
           <span>استخرهای ترکیبی</span>
           <span id="nav-badge-pools" class="nav-count tabular-nums">1</span>
         </button>
         <button type="button" class="nav-item" data-tab="clients">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
           <span>کلیدهای API و اتصال</span>
         </button>
       </nav>
@@ -112,7 +112,7 @@
 
       <!-- TAB 1: Overview & Playground -->
       <section id="tab-overview" class="tab-panel">
-        <!-- Guided Quickstart Banner (auto-hides once setup is complete) -->
+        <!-- Guided Quickstart Banner -->
         <section id="onboarding-card" class="onboarding-card" hidden>
           <div class="onboarding-head">
             <div>
@@ -128,22 +128,42 @@
 
         <div class="kpi-grid">
           <article class="kpi-card">
-            <div class="kpi-label">کلیدهای فعال</div>
+            <div class="kpi-head">
+              <span class="kpi-label">کلیدهای فعال</span>
+              <span class="kpi-ico" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5"/></svg>
+              </span>
+            </div>
             <div class="kpi-value tabular-nums"><span id="kpi-active-keys">0</span> <span class="kpi-sub">/ <span id="kpi-total-keys">0</span></span></div>
             <div id="kpi-cooling-note" class="kpi-hint muted">همه کلیدها سالم</div>
           </article>
           <article class="kpi-card">
-            <div class="kpi-label">استخرهای مدل</div>
+            <div class="kpi-head">
+              <span class="kpi-label">استخرهای مدل</span>
+              <span class="kpi-ico" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+              </span>
+            </div>
             <div id="kpi-pools" class="kpi-value tabular-nums">0</div>
             <div class="kpi-hint muted">مدل‌های مجازی ترکیبی</div>
           </article>
           <article class="kpi-card">
-            <div class="kpi-label">موفق / خطا (کل)</div>
+            <div class="kpi-head">
+              <span class="kpi-label">موفق / خطا (کل)</span>
+              <span class="kpi-ico" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              </span>
+            </div>
             <div class="kpi-value tabular-nums"><span id="kpi-success" class="text-ok">0</span> <span class="kpi-sub">/ <span id="kpi-errors" class="text-danger">0</span></span></div>
             <div class="kpi-hint muted">آمار تجمیعی کلیدها</div>
           </article>
           <article class="kpi-card">
-            <div class="kpi-label">میانگین تاخیر اخیر</div>
+            <div class="kpi-head">
+              <span class="kpi-label">میانگین تاخیر اخیر</span>
+              <span class="kpi-ico" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              </span>
+            </div>
             <div class="kpi-value tabular-nums"><span id="kpi-latency">0</span> <span class="kpi-sub">ms</span></div>
             <div class="kpi-hint muted">بر اساس درخواست‌های اخیر</div>
           </article>
@@ -154,7 +174,7 @@
           <div class="card-header">
             <div>
               <h3>تست زنده چت (Playground)</h3>
-              <p class="muted">مسیر واقعی روتر و Failover بین کلیدها را همین‌جا آزمایش کنید <span class="kbd-hint">Ctrl+Enter</span></p>
+              <p class="muted">مسیر واقعی روتر و Failover بین کلیدها را همین‌جا آزمایش کنید <span class="kbd-hint" dir="ltr">Ctrl+Enter</span></p>
             </div>
             <div class="playground-controls">
               <select id="pg-model" aria-label="مدل یا استخر" dir="ltr"></select>
@@ -236,7 +256,7 @@
           <div class="card-header">
             <div>
               <h3>استخرهای ترکیبی (Model Pools)</h3>
-              <p class="muted">کلیدهای چند پرووایدر را زیر یک نام مدل واحد مثل <code dir="ltr">auto</code> یا <code dir="ltr">fast</code> ترکیب کنید</p>
+              <p class="muted">کلیدهای چند پرووایدر را زیر یک نام مدل واحد مثل <code dir="ltr" class="ltr-inline">auto</code> یا <code dir="ltr" class="ltr-inline">fast</code> ترکیب کنید</p>
             </div>
             <button id="pools-add-btn" type="button" class="btn btn-primary btn-sm">+ ساخت استخر جدید</button>
           </div>
@@ -249,7 +269,7 @@
         <section class="card">
           <div class="card-header">
             <div>
-              <h3>کلیدهای کلاینت گیت‌وی (<code dir="ltr">/v1/*</code>)</h3>
+              <h3>کلیدهای کلاینت گیت‌وی (<code dir="ltr" class="ltr-inline">/v1/*</code>)</h3>
               <p class="muted">برای اتصال OpenWebUI، ربات تلگرام یا ابزارهای کدنویسی، کلید اختصاصی بسازید</p>
             </div>
             <form id="client-key-form" class="inline-form">
@@ -276,9 +296,12 @@
               <button type="button" class="chip" data-snippet="openwebui">OpenWebUI</button>
             </div>
           </div>
-          <div class="code-box">
-            <button id="copy-snippet-btn" type="button" class="btn btn-secondary btn-xs copy-floating">کپی</button>
-            <pre id="snippet-code" dir="ltr"></pre>
+          <div class="code-box" dir="ltr">
+            <div class="code-box-head">
+              <span id="snippet-lang-label" class="code-lang">cURL</span>
+              <button id="copy-snippet-btn" type="button" class="btn btn-secondary btn-xs" dir="rtl">کپی کد</button>
+            </div>
+            <pre id="snippet-code"></pre>
           </div>
         </section>
       </section>
@@ -322,7 +345,7 @@
 
       <label class="field">
         <span id="kf-secret-label">API Key</span>
-        <div class="input-with-action">
+        <div class="input-with-action" dir="ltr">
           <input id="kf-api-key" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" placeholder="gsk_... / AIza... / sk-or-..." dir="ltr">
           <button type="button" class="input-eye-btn" data-toggle-secret="kf-api-key" aria-label="نمایش یا مخفی‌سازی کلید">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -399,6 +422,13 @@
             <button id="pf-add-member" type="button" class="btn btn-secondary btn-xs">+ افزودن عضو</button>
           </div>
         </div>
+        <div id="pf-members-cols" class="member-cols-head" hidden>
+          <span>ترتیب</span>
+          <span>کلید سرویس‌دهنده</span>
+          <span>مدل دلخواه (اختیاری)</span>
+          <span>اولویت</span>
+          <span></span>
+        </div>
         <div id="pf-members-list" class="members-list"></div>
       </div>
 
@@ -431,7 +461,7 @@
     </div>
   </dialog>
 
-  <!-- Modal: Native Destructive Confirmation (replaces window.confirm) -->
+  <!-- Modal: Native Destructive Confirmation -->
   <dialog id="confirm-dialog" class="modal modal-sm" closedby="any" aria-labelledby="confirm-dialog-title">
     <div class="modal-head">
       <h1 id="confirm-dialog-title">تایید حذف</h1>

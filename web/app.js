@@ -249,7 +249,11 @@
       <div class="ob-step ${st.done ? "is-done" : ""}">
         <div class="stack-md" style="gap:6px">
           <div class="ob-step-top">
-            <span class="ob-num">${st.done ? "✓" : st.num}</span>
+            <span class="ob-num">${
+              st.done
+                ? '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+                : st.num
+            }</span>
             <span class="ob-step-title">${esc(st.title)}</span>
           </div>
           <p class="ob-step-desc">${esc(st.desc)}</p>
@@ -306,16 +310,16 @@
               const ok = l.status >= 200 && l.status < 300;
               const statusCls = ok ? "badge-ok" : l.status === 429 ? "badge-warn" : "badge-danger";
               const routeStr = l.upstream_key_name
-                ? `${providerBadge(l.provider || "")} <code dir="ltr">${esc(l.upstream_key_name)}</code> <span class="muted" dir="ltr">(${esc(l.upstream_model || "")})</span>`
+                ? `${providerBadge(l.provider || "")} <code class="ltr-inline" dir="ltr">${esc(l.upstream_key_name)}</code> <span class="muted ltr-inline" dir="ltr">(${esc(l.upstream_model || "")})</span>`
                 : `<span class="muted">—</span>`;
               return `
                 <tr>
-                  <td class="tabular-nums muted">${esc(formatTime(l.created_at))}</td>
-                  <td><code dir="ltr">${esc(l.requested_model)}</code> ${l.stream ? '<span class="badge badge-neutral">SSE</span>' : ""}</td>
-                  <td>${routeStr}</td>
+                  <td class="tabular-nums muted" style="white-space:nowrap">${esc(formatTime(l.created_at))}</td>
+                  <td style="white-space:nowrap"><code class="ltr-inline" dir="ltr">${esc(l.requested_model)}</code> ${l.stream ? '<span class="badge badge-neutral">SSE</span>' : ""}</td>
+                  <td style="white-space:nowrap">${routeStr}</td>
                   <td><span class="badge ${statusCls} tabular-nums">${esc(l.status)}</span></td>
-                  <td class="tabular-nums">${esc(l.latency_ms)} ms</td>
-                  <td class="muted">${l.error_summary ? `<span class="text-danger">${esc(l.error_summary)}</span>` : "موفق"}</td>
+                  <td class="tabular-nums" style="white-space:nowrap">${esc(l.latency_ms)} ms</td>
+                  <td class="muted log-err-cell" title="${esc(l.error_summary || "")}">${l.error_summary ? `<span class="text-danger">${esc(l.error_summary)}</span>` : "موفق"}</td>
                 </tr>
               `;
             })
@@ -423,10 +427,10 @@
               ? `<div class="key-error-line" title="${esc(k.last_error)}" dir="ltr">${esc(k.last_error)}</div>`
               : "";
             return `
-              <article class="key-card">
+              <article class="key-card ${k.enabled ? "" : "is-disabled"}">
                 <div class="key-card-top">
                   <div class="key-card-title">
-                    <strong dir="ltr">${esc(k.name)}</strong>
+                    <span class="key-card-name ltr-inline" dir="ltr">${esc(k.name)}</span>
                     ${providerBadge(k.provider)}
                     ${statusHtml}
                     ${modelCds}
@@ -444,9 +448,9 @@
                   </div>
                 </div>
                 <div class="key-card-meta">
-                  <span class="key-meta-item">مدل: <code dir="ltr" title="${esc(k.default_model)}">${esc(k.default_model)}</code></span>
-                  <span class="key-meta-item">کلید: <code dir="ltr">${k.has_api_key ? esc(k.api_key_masked) : "بدون کلید"}</code></span>
-                  <span class="key-meta-item">آدرس: <code dir="ltr" title="${esc(k.base_url)}">${esc(k.base_url)}</code></span>
+                  <span class="key-meta-item">مدل: <code class="ltr-inline" dir="ltr" title="${esc(k.default_model)}">${esc(k.default_model)}</code></span>
+                  <span class="key-meta-item">کلید: <code class="ltr-inline" dir="ltr">${k.has_api_key ? esc(k.api_key_masked) : "بدون کلید"}</code></span>
+                  <span class="key-meta-item">آدرس: <code class="ltr-inline" dir="ltr" title="${esc(k.base_url)}">${esc(k.base_url)}</code></span>
                   <span class="key-meta-item tabular-nums">موفق/خطا: <strong class="text-ok">${k.success_count}</strong> / <strong class="text-danger">${k.error_count}</strong></span>
                 </div>
                 ${errLine}
@@ -499,13 +503,13 @@
                   }
                   return `
                     <div class="pool-member-pill">
-                      <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                      <div class="pool-member-left">
                         <span class="dot ${dotCls}" title="${esc(dotTitle)}"></span>
                         <span class="badge badge-neutral tabular-nums">#${m.priority}</span>
                         ${providerBadge(m.provider)}
-                        <strong dir="ltr">${esc(m.upstream_key_name)}</strong>
+                        <span class="pool-member-key ltr-inline" dir="ltr">${esc(m.upstream_key_name)}</span>
                       </div>
-                      <code class="muted" dir="ltr">${esc(effModel)}</code>
+                      <code class="pool-member-model" dir="ltr" title="${esc(effModel)}">${esc(effModel)}</code>
                     </div>
                   `;
                 })
@@ -517,14 +521,12 @@
         return `
           <article class="pool-card">
             <div class="pool-card-head">
-              <div>
-                <div class="pool-name" dir="ltr">${esc(p.name)}</div>
-                <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
-                  ${statusBadge}
-                  <span class="badge badge-neutral">${stratLabel}</span>
-                </div>
+              <div class="pool-title-group">
+                <span class="pool-name ltr-inline" dir="ltr">${esc(p.name)}</span>
+                ${statusBadge}
+                <span class="badge badge-neutral">${stratLabel}</span>
               </div>
-              <div class="row-actions">
+              <div class="row-actions-nowrap">
                 <button type="button" class="btn btn-secondary btn-xs" data-pool-act="play" data-name="${esc(p.name)}">تست</button>
                 <button type="button" class="btn btn-secondary btn-xs" data-pool-act="edit" data-id="${esc(p.id)}">ویرایش</button>
                 <button type="button" class="btn btn-danger btn-xs" data-pool-act="delete" data-id="${esc(p.id)}">حذف</button>
@@ -599,6 +601,13 @@
       js: `import OpenAI from "openai";\n\nconst client = new OpenAI({\n  baseURL: "${base}",\n  apiKey: "${apiKey}",\n});\n\nconst res = await client.chat.completions.create({\n  model: "${sampleModel}",\n  messages: [{ role: "user", content: "Hello!" }],\n});\nconsole.log(res.choices[0].message.content);`,
       openwebui: `OpenAI API Base URL:\n  ${base}\n\nAPI Key:\n  ${apiKey}\n\nModels available automatically via GET ${base}/models:\n  - ${sampleModel} (virtual combined pool)\n  - key:<key-name> (direct specific key)\n  - <provider>:<model> (rotate across all keys of that provider)`,
     };
+    const labels = {
+      curl: "cURL",
+      python: "Python (openai)",
+      js: "JavaScript / Node (openai)",
+      openwebui: "OpenWebUI Settings",
+    };
+    $("snippet-lang-label").textContent = labels[state.snippet] || "cURL";
     $("snippet-code").textContent = snippets[state.snippet] || snippets.curl;
   }
 
@@ -762,10 +771,15 @@
   }
 
   // Pool Dialog Helpers
-  function renumberMemberPriorities() {
+  function syncPoolMemberControls() {
     const rows = Array.from(document.querySelectorAll("#pf-members-list .member-row"));
+    $("pf-members-cols").hidden = rows.length === 0;
     rows.forEach((row, idx) => {
       row.querySelector(".mr-prio").value = (idx + 1) * 10;
+      const upBtn = row.querySelector(".mr-up");
+      const downBtn = row.querySelector(".mr-down");
+      if (upBtn) upBtn.disabled = idx === 0;
+      if (downBtn) downBtn.disabled = idx === rows.length - 1;
     });
   }
 
@@ -808,23 +822,24 @@
     row.querySelector(".mr-key").addEventListener("change", () => updateMemberModelPlaceholder(row));
     row.querySelector(".mr-del").addEventListener("click", () => {
       row.remove();
-      renumberMemberPriorities();
+      syncPoolMemberControls();
     });
     row.querySelector(".mr-up").addEventListener("click", () => {
       const prev = row.previousElementSibling;
       if (prev) {
         list.insertBefore(row, prev);
-        renumberMemberPriorities();
+        syncPoolMemberControls();
       }
     });
     row.querySelector(".mr-down").addEventListener("click", () => {
       const next = row.nextElementSibling;
       if (next) {
         list.insertBefore(next, row);
-        renumberMemberPriorities();
+        syncPoolMemberControls();
       }
     });
     list.appendChild(row);
+    syncPoolMemberControls();
   }
 
   function addAllEnabledKeysToPool() {
@@ -848,7 +863,7 @@
       }
     }
     if (added > 0) {
-      renumberMemberPriorities();
+      syncPoolMemberControls();
       toast(`${added} کلید فعال به استخر اضافه شد`);
     } else {
       toast("همه کلیدهای فعال از قبل در این استخر هستند");
@@ -858,6 +873,7 @@
   function openPoolDialog(existing) {
     $("pf-error").hidden = true;
     $("pf-members-list").innerHTML = "";
+    $("pf-members-cols").hidden = true;
     if (existing) {
       $("pool-dialog-title").textContent = `ویرایش استخر ${existing.name}`;
       $("pf-id").value = existing.id;
@@ -931,6 +947,7 @@
     sendBtn.innerHTML = `<span class="spinner"></span><span>در حال ارسال...</span>`;
     $("pg-stop").hidden = false;
     wrap.hidden = false;
+    wrap.classList.remove("is-error");
     meta.hidden = true;
     output.textContent = "در حال انتظار برای پاسخ از پرووایدر...";
 
@@ -959,6 +976,7 @@
           const parsed = JSON.parse(errText);
           msg = parsed.error?.message || parsed.error || errText;
         } catch {}
+        wrap.classList.add("is-error");
         output.textContent = `خطا (${res.status}): ${msg}`;
         return;
       }
