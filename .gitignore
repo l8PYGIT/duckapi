@@ -1,0 +1,26 @@
+# Rust build artifacts
+/target
+Cargo.lock.bak
+
+# Secrets & environment
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*credentials*
+
+# Local SQLite databases & logs
+/data
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+*.log
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
