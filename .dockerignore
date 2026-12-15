@@ -10,7 +10,9 @@ data
 *.sqlite
 *.sqlite3
 *.log
+assets
 docs
+install.sh
 tests
 README.md
 .DS_Store
