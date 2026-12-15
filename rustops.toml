@@ -1,0 +1,28 @@
+schema_version = 1
+
+[project]
+name = "duckapi"
+runtime = "docker"
+
+[network]
+port = 8080
+subdomain = "duckapi"
+alias = "duckapi"
+max_body_size = "10m"
+
+[services.sqlite]
+enabled = true
+path = "/data/gateway.db"
+env = "DATABASE_PATH"
+format = "raw"
+
+[env]
+required = ["ADMIN_PASSWORD", "DATABASE_PATH"]
+
+[healthcheck]
+type = "http"
+path = "/health"
+timeout_secs = 5
+
+[deployment]
+rollback_on_failure = true
