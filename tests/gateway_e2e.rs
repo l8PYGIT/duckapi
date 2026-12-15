@@ -494,3 +494,145 @@ async fn key_wide_401_skips_same_key_in_remaining_pool_members() {
     assert_eq!(mock_401.hits.load(Ordering::SeqCst), 1);
     assert_eq!(mock_ok.hits.load(Ordering::SeqCst), 1);
 }
+
+#[tokio::test]
+async fn admin_auth_key_masking_pool_crud_and_playground() {
+    let (url_ok, _mock_ok) = spawn_mock_upstream("panel-mock", "ok").await;
+    let db = Db::open_in_memory().unwrap();
+    let state = AppState::new(db, "panel-secret-99".into(), None).unwrap();
+    let app = build_router(state);
+
+    // 1. Healthcheck & embedded HTML work without auth
+    let health = app
+        .clone()
+        .oneshot(Request::builder().uri("/health").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(health.status(), StatusCode::OK);
+    let index = app
+        .clone()
+        .oneshot(Request::builder().uri("/").body(Body::empty()).unwrap())
+        .await
+        .unwrap();
+    assert_eq!(index.status(), StatusCode::OK);
+
+    // 2. Unauthenticated admin endpoint -> 401
+    let unauth = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/admin/api/keys")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(unauth.status(), StatusCode::UNAUTHORIZED);
+
+    // 3. Login -> gets HttpOnly session cookie
+    let login = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/admin/api/login")
+                .header("content-type", "application/json")
+                .header("x-real-ip", "203.0.113.42")
+                .body(Body::from(r#"{"password":"panel-secret-99"}"#))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(login.status(), StatusCode::OK);
+    let set_cookie = login
+        .headers()
+        .get(header::SET_COOKIE)
+        .unwrap()
+        .to_str()
+        .unwrap()
+        .to_string();
+    assert!(set_cookie.contains("HttpOnly"));
+    let cookie_pair = set_cookie.split(';').next().unwrap().to_string();
+
+    // 4. Create upstream key via admin API -> verify raw secret is NEVER returned in GET /admin/api/keys
+    let secret_raw = "gsk_very_secret_token_abcd";
+    let create_key = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/admin/api/keys")
+                .header(header::COOKIE, &cookie_pair)
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    json!({
+                        "name": "groq-panel",
+                        "provider": "groq",
+                        "base_url": url_ok,
+                        "api_key": secret_raw,
+                        "default_model": "llama-3.3-70b-versatile",
+                        "enabled": true
+                    })
+                    .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(create_key.status(), StatusCode::CREATED);
+    let created_json = read_json(create_key).await;
+    let key_id = created_json["key"]["id"].as_str().unwrap().to_string();
+    assert!(!created_json.to_string().contains(secret_raw));
+    assert_eq!(created_json["key"]["api_key_masked"], "gsk_••••abcd");
+
+    let list_keys = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/admin/api/keys")
+                .header(header::COOKIE, &cookie_pair)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(list_keys.status(), StatusCode::OK);
+    let list_json = read_json(list_keys).await;
+    assert!(!list_json.to_string().contains(secret_raw));
+
+    // 5. Live Test endpoint works
+    let test_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/admin/api/keys/{key_id}/test"))
+                .header(header::COOKIE, &cookie_pair)
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(test_res.status(), StatusCode::OK);
+    let test_json = read_json(test_res).await;
+    assert_eq!(test_json["ok"], true);
+
+    // 6. Playground routes through auto pool successfully
+    let pg = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/admin/api/playground")
+                .header(header::COOKIE, &cookie_pair)
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"model":"auto","stream":false,"messages":[{"role":"user","content":"hello"}]}"#,
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pg.status(), StatusCode::OK);
+    assert_eq!(pg.headers().get("x-gateway-key").unwrap(), "groq-panel");
+}

@@ -1,0 +1,371 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>DuckAPI — گیت‌وی چندپرووایدری هوش مصنوعی</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <!-- Login View -->
+  <main id="login-view" class="login-shell" hidden>
+    <section class="login-card">
+      <div class="brand-lockup">
+        <div class="brand-mark" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+        </div>
+        <div>
+          <h1>DuckAPI Gateway</h1>
+          <p class="muted">پنل مدیریت کلیدها و استخرهای OpenAI-Compatible</p>
+        </div>
+      </div>
+
+      <form id="login-form" class="stack-md">
+        <label class="field">
+          <span>رمز عبور ادمین</span>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" required autofocus placeholder="ADMIN_PASSWORD">
+        </label>
+        <div id="login-error" class="alert alert-error" hidden></div>
+        <button id="login-submit" type="submit" class="btn btn-primary btn-full">ورود به پنل</button>
+      </form>
+    </section>
+  </main>
+
+  <!-- Main App Shell -->
+  <div id="app-view" class="app-shell" hidden>
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-lockup compact">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          </div>
+          <div>
+            <div class="brand-name">DuckAPI</div>
+            <div class="brand-sub" dir="ltr">OpenAI Pool Gateway</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="ناوبری اصلی">
+        <button type="button" class="nav-item is-active" data-tab="overview">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span>داشبورد و تست زنده</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="keys">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+          <span>کلیدهای سرویس‌دهنده</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="pools">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+          <span>استخرهای ترکیبی</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="clients">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          <span>کلیدهای API و اتصال</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="endpoint-pill" title="آدرس پایه سازگار با OpenAI">
+          <span class="dot dot-ok"></span>
+          <code id="sidebar-base-url" dir="ltr">/v1</code>
+        </div>
+        <button id="logout-btn" type="button" class="btn btn-ghost btn-sm btn-full">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>خروج</span>
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div>
+          <h2 id="page-title">داشبورد و تست زنده</h2>
+          <p id="page-subtitle" class="muted">وضعیت سلامت کلیدها، تست مستقیم چت و تاریخچه آخرین درخواست‌ها</p>
+        </div>
+        <div class="topbar-actions">
+          <button id="refresh-btn" type="button" class="btn btn-secondary btn-sm">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+            <span>بروزرسانی</span>
+          </button>
+          <button id="quick-add-key-btn" type="button" class="btn btn-primary btn-sm">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>افزودن کلید</span>
+          </button>
+        </div>
+      </header>
+
+      <div id="global-error" class="alert alert-error" hidden></div>
+
+      <!-- TAB 1: Overview & Playground -->
+      <section id="tab-overview" class="tab-panel">
+        <div class="kpi-grid">
+          <article class="kpi-card">
+            <div class="kpi-label">کلیدهای فعال</div>
+            <div class="kpi-value tabular-nums"><span id="kpi-active-keys">0</span> <span class="kpi-sub">/ <span id="kpi-total-keys">0</span></span></div>
+            <div id="kpi-cooling-note" class="kpi-hint muted">همه کلیدها سالم</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-label">استخرهای مدل</div>
+            <div id="kpi-pools" class="kpi-value tabular-nums">0</div>
+            <div class="kpi-hint muted">مدل‌های مجازی ترکیبی</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-label">موفق / خطا (کل)</div>
+            <div class="kpi-value tabular-nums"><span id="kpi-success" class="text-ok">0</span> <span class="kpi-sub">/ <span id="kpi-errors" class="text-danger">0</span></span></div>
+            <div class="kpi-hint muted">آمار تجمیعی کلیدها</div>
+          </article>
+          <article class="kpi-card">
+            <div class="kpi-label">میانگین تاخیر اخیر</div>
+            <div class="kpi-value tabular-nums"><span id="kpi-latency">0</span> <span class="kpi-sub">ms</span></div>
+            <div class="kpi-hint muted">بر اساس درخواست‌های اخیر</div>
+          </article>
+        </div>
+
+        <!-- Live Playground -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>تست زنده چت (Playground)</h3>
+              <p class="muted">درخواست را مستقیماً از مسیر روتر و Failover واقعی ارسال کنید</p>
+            </div>
+            <div class="playground-controls">
+              <select id="pg-model" aria-label="مدل یا استخر" dir="ltr"></select>
+              <label class="toggle-inline">
+                <input id="pg-stream" type="checkbox" checked>
+                <span>استریم SSE</span>
+              </label>
+            </div>
+          </div>
+
+          <form id="pg-form" class="pg-form">
+            <textarea id="pg-prompt" rows="2" placeholder="یک پیام تستی بنویسید... مثلاً: سلام! خودت را در یک جمله معرفی کن."></textarea>
+            <div class="pg-actions">
+              <button id="pg-send" type="submit" class="btn btn-primary">ارسال تست</button>
+              <button id="pg-stop" type="button" class="btn btn-danger btn-sm" hidden>توقف</button>
+              <div id="pg-meta" class="pg-meta" hidden></div>
+            </div>
+          </form>
+
+          <div id="pg-output-wrap" class="pg-output-wrap" hidden>
+            <pre id="pg-output" class="pg-output"></pre>
+          </div>
+        </section>
+
+        <!-- Recent Logs -->
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>آخرین درخواست‌ها</h3>
+              <p class="muted">۵۰ درخواست اخیر ثبت‌شده در گیت‌وی (حداکثر ۲۰۰ رکورد نگهداری می‌شود)</p>
+            </div>
+          </div>
+          <div id="logs-container" class="table-wrap"></div>
+        </section>
+      </section>
+
+      <!-- TAB 2: Provider Keys -->
+      <section id="tab-keys" class="tab-panel" hidden>
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>کلیدهای سرویس‌دهنده‌ها</h3>
+              <p class="muted">چند کلید از Groq، Gemini، OpenRouter، Cloudflare یا سرویس‌های دلخواه اضافه کنید</p>
+            </div>
+            <button id="keys-add-btn" type="button" class="btn btn-primary btn-sm">+ افزودن کلید جدید</button>
+          </div>
+          <div id="keys-container"></div>
+        </section>
+      </section>
+
+      <!-- TAB 3: Pools -->
+      <section id="tab-pools" class="tab-panel" hidden>
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>استخرهای ترکیبی (Model Pools)</h3>
+              <p class="muted">کلیدهای چند پرووایدر را زیر یک نام مدل واحد مثل <code dir="ltr">auto</code> یا <code dir="ltr">fast</code> ترکیب کنید</p>
+            </div>
+            <button id="pools-add-btn" type="button" class="btn btn-primary btn-sm">+ ساخت استخر جدید</button>
+          </div>
+          <div id="pools-container" class="pools-grid"></div>
+        </section>
+      </section>
+
+      <!-- TAB 4: Client Keys & Connect -->
+      <section id="tab-clients" class="tab-panel" hidden>
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>کلیدهای کلاینت گیت‌وی (<code dir="ltr">/v1/*</code>)</h3>
+              <p class="muted">برای اتصال OpenWebUI، ربات تلگرام یا ابزارهای کدنویسی، کلید اختصاصی بسازید</p>
+            </div>
+            <form id="client-key-form" class="inline-form">
+              <input id="client-key-name" type="text" required maxlength="64" placeholder="نام کلاینت (مثلاً openwebui)">
+              <button type="submit" class="btn btn-primary btn-sm">ساخت کلید</button>
+            </form>
+          </div>
+          <div id="client-keys-container"></div>
+        </section>
+
+        <section class="card">
+          <div class="card-header">
+            <div>
+              <h3>راهنمای اتصال سریع (OpenAI-Compatible)</h3>
+              <p class="muted">آدرس Base URL و کلید کلاینت را در هر ابزار سازگار با OpenAI قرار دهید</p>
+            </div>
+            <div class="snippet-tabs" role="tablist">
+              <button type="button" class="chip is-active" data-snippet="curl">cURL</button>
+              <button type="button" class="chip" data-snippet="python">Python SDK</button>
+              <button type="button" class="chip" data-snippet="js">JS / Node</button>
+              <button type="button" class="chip" data-snippet="openwebui">OpenWebUI</button>
+            </div>
+          </div>
+          <div class="code-box">
+            <button id="copy-snippet-btn" type="button" class="btn btn-secondary btn-xs copy-floating">کپی</button>
+            <pre id="snippet-code" dir="ltr"></pre>
+          </div>
+        </section>
+      </section>
+    </div>
+  </div>
+
+  <!-- Modal: Add/Edit Upstream Key -->
+  <dialog id="key-dialog" class="modal" closedby="any" aria-labelledby="key-dialog-title">
+    <div class="modal-head">
+      <h1 id="key-dialog-title">افزودن کلید سرویس‌دهنده</h1>
+      <button type="button" class="icon-btn" data-close-dialog="key-dialog" aria-label="بستن">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="key-form" class="modal-body stack-md">
+      <input type="hidden" id="kf-id">
+      <div>
+        <div class="field-label">انتخاب سریع سرویس‌دهنده</div>
+        <div id="preset-chips" class="preset-grid"></div>
+        <p id="kf-preset-hint" class="hint-text muted"></p>
+      </div>
+
+      <div class="grid-2">
+        <label class="field">
+          <span>نام کلید (یکتا، بدون / و :)</span>
+          <input id="kf-name" type="text" required maxlength="64" autofocus placeholder="groq-1" dir="ltr">
+        </label>
+        <label class="field">
+          <span>مدل پیش‌فرض</span>
+          <input id="kf-model" type="text" required placeholder="llama-3.3-70b-versatile" dir="ltr">
+        </label>
+      </div>
+
+      <div id="kf-cf-wrap" class="field" hidden>
+        <span>Cloudflare Account ID (برای جایگذاری خودکار در URL)</span>
+        <input id="kf-cf-account" type="text" placeholder="32-char Cloudflare Account ID" dir="ltr">
+      </div>
+
+      <label class="field">
+        <span>Base URL (سازگار با OpenAI)</span>
+        <input id="kf-base-url" type="url" required placeholder="https://api.groq.com/openai/v1" dir="ltr">
+      </label>
+
+      <label class="field">
+        <span id="kf-secret-label">API Key</span>
+        <input id="kf-api-key" type="password" autocomplete="off" placeholder="gsk_... / AIza... / sk-or-..." dir="ltr">
+      </label>
+
+      <label class="field">
+        <span>هدرهای اضافی اختیاری (JSON — مثلاً برای OpenRouter)</span>
+        <input id="kf-headers" type="text" placeholder='{"HTTP-Referer": "https://example.com", "X-Title": "DuckAPI"}' dir="ltr">
+      </label>
+
+      <label class="toggle-inline">
+        <input id="kf-enabled" type="checkbox" checked>
+        <span>کلید فعال باشد</span>
+      </label>
+
+      <div id="kf-error" class="alert alert-error" hidden></div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-dialog="key-dialog">انصراف</button>
+        <button id="kf-submit" type="submit" class="btn btn-primary">ذخیره کلید</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Add/Edit Pool -->
+  <dialog id="pool-dialog" class="modal modal-lg" closedby="any" aria-labelledby="pool-dialog-title">
+    <div class="modal-head">
+      <h1 id="pool-dialog-title">ویرایش استخر مدل</h1>
+      <button type="button" class="icon-btn" data-close-dialog="pool-dialog" aria-label="بستن">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="pool-form" class="modal-body stack-md">
+      <input type="hidden" id="pf-id">
+      <div class="grid-2">
+        <label class="field">
+          <span>نام استخر (نام مدل در API)</span>
+          <input id="pf-name" type="text" required maxlength="64" autofocus placeholder="auto یا fast" dir="ltr">
+        </label>
+        <label class="field">
+          <span>استراتژی توزیع</span>
+          <select id="pf-strategy">
+            <option value="priority">اولویت + Failover خودکار (Priority)</option>
+            <option value="round_robin">پخش چرخشی متوازن (Round-Robin)</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="toggle-inline">
+        <input id="pf-enabled" type="checkbox" checked>
+        <span>استخر فعال باشد</span>
+      </label>
+
+      <div class="members-section">
+        <div class="members-head">
+          <div>
+            <div class="field-label">اعضای استخر (ترکیب کلیدها از هر پرووایدر)</div>
+            <p class="hint-text muted">عدد اولویت کمتر = اولویت بالاتر. می‌توانید یک کلید را با دو مدل متفاوت هم اضافه کنید.</p>
+          </div>
+          <button id="pf-add-member" type="button" class="btn btn-secondary btn-xs">+ افزودن عضو</button>
+        </div>
+        <div id="pf-members-list" class="members-list"></div>
+      </div>
+
+      <div id="pf-error" class="alert alert-error" hidden></div>
+
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-dialog="pool-dialog">انصراف</button>
+        <button id="pf-submit" type="submit" class="btn btn-primary">ذخیره استخر</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Modal: Reveal New Client Key Once -->
+  <dialog id="secret-dialog" class="modal" closedby="closerequest" aria-labelledby="secret-dialog-title">
+    <div class="modal-head">
+      <h1 id="secret-dialog-title">کلید کلاینت ساخته شد</h1>
+      <button type="button" class="icon-btn" data-close-dialog="secret-dialog" aria-label="بستن">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body stack-md">
+      <div class="alert alert-warn">این کلید فقط همین یک بار نمایش داده می‌شود. همین الان آن را کپی و ذخیره کنید.</div>
+      <div class="secret-reveal">
+        <code id="secret-raw-value" dir="ltr"></code>
+        <button id="secret-copy-btn" type="button" class="btn btn-primary btn-sm">کپی کلید</button>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-secondary" data-close-dialog="secret-dialog">ذخیره کردم</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast-root" class="toast-root" aria-live="polite"></div>
+
+  <script src="/assets/app.js"></script>
+</body>
+</html>
