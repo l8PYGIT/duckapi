@@ -1,6 +1,14 @@
 (() => {
   "use strict";
 
+  const PROVIDER_CONSOLES = {
+    groq: "https://console.groq.com/keys",
+    gemini: "https://aistudio.google.com/apikey",
+    openrouter: "https://openrouter.ai/settings/keys",
+    cloudflare: "https://dash.cloudflare.com/?to=/:account/ai/workers-ai",
+    pollinations: "https://pollinations.ai",
+  };
+
   const state = {
     tab: "overview",
     presets: [],
@@ -12,6 +20,10 @@
     snippet: "curl",
     activePresetId: "groq",
     autoFilledKeyName: "",
+    keyFilter: "all",
+    keySearch: "",
+    sessionClientKey: "",
+    onboardingDismissed: false,
     pgAbort: null,
     cooldownTicker: null,
   };
@@ -45,6 +57,25 @@
       el.style.transform = "translateY(8px)";
       setTimeout(() => el.remove(), 220);
     }, 3200);
+  }
+
+  // Native accessible <dialog> confirmation replacing window.confirm()
+  function confirmAction(title, message, okLabel = "حذف") {
+    return new Promise((resolve) => {
+      const dlg = $("confirm-dialog");
+      $("confirm-dialog-title").textContent = title;
+      $("confirm-dialog-message").textContent = message;
+      $("confirm-dialog-ok").textContent = okLabel;
+      dlg.returnValue = "";
+      const onClose = () => {
+        const confirmed = dlg.returnValue === "confirm";
+        dlg.returnValue = "";
+        dlg.removeEventListener("close", onClose);
+        resolve(confirmed);
+      };
+      dlg.addEventListener("close", onClose);
+      dlg.showModal();
+    });
   }
 
   async function api(path, options = {}) {
@@ -126,6 +157,10 @@
     }
   }
 
+  function providerBadge(provider) {
+    return `<span class="badge badge-provider prov-${esc(provider)}">${esc(provider)}</span>`;
+  }
+
   async function refreshAll() {
     showGlobalError("");
     try {
@@ -143,6 +178,10 @@
       state.clientKeys = clientsRes.client_keys || [];
       state.models = (modelsRes && modelsRes.data) || [];
 
+      $("nav-badge-keys").textContent = state.keys.length;
+      $("nav-badge-pools").textContent = state.pools.length;
+
+      renderOnboarding();
       renderOverview();
       renderKeys();
       renderPools();
@@ -156,6 +195,76 @@
     }
   }
 
+  function renderOnboarding() {
+    const card = $("onboarding-card");
+    const hasKeys = state.keys.some((k) => k.enabled);
+    const hasMultiOrCustomPool =
+      state.keys.filter((k) => k.enabled).length >= 2 ||
+      state.pools.some((p) => p.members && p.members.length > 0);
+    const hasClientKey = state.clientKeys.length > 0;
+    const allDone = hasKeys && hasMultiOrCustomPool && hasClientKey;
+
+    if (state.onboardingDismissed || allDone) {
+      card.hidden = true;
+      return;
+    }
+
+    card.hidden = false;
+    const steps = [
+      {
+        done: hasKeys,
+        num: "۱",
+        title: "افزودن کلیدهای سرویس‌دهنده",
+        desc: hasKeys
+          ? `${state.keys.filter((k) => k.enabled).length} کلید فعال ثبت شده است.`
+          : "کلید رایگان Groq، Google Gemini یا OpenRouter را اضافه کنید.",
+        cta: "+ افزودن کلید",
+        act: "add-key",
+      },
+      {
+        done: hasMultiOrCustomPool,
+        num: "۲",
+        title: "ترکیب کلیدها و استخرها",
+        desc: hasMultiOrCustomPool
+          ? "استخر ترکیبی آماده Failover بین کلیدها است."
+          : "کلید دوم را اضافه کنید یا استخر سفارشی با اولویت بسازید.",
+        cta: "تنظیم استخرها",
+        act: "goto-pools",
+      },
+      {
+        done: hasClientKey,
+        num: "۳",
+        title: "ساخت کلید اتصال OpenAI",
+        desc: hasClientKey
+          ? "کلید کلاینت آماده اتصال به OpenWebUI یا اپ‌ها است."
+          : "یک کلید اختصاصی برای اندپوینت /v1/* بسازید.",
+        cta: "ساخت کلید API",
+        act: "goto-clients",
+      },
+    ];
+
+    $("onboarding-steps").innerHTML = steps
+      .map(
+        (st) => `
+      <div class="ob-step ${st.done ? "is-done" : ""}">
+        <div class="stack-md" style="gap:6px">
+          <div class="ob-step-top">
+            <span class="ob-num">${st.done ? "✓" : st.num}</span>
+            <span class="ob-step-title">${esc(st.title)}</span>
+          </div>
+          <p class="ob-step-desc">${esc(st.desc)}</p>
+        </div>
+        ${
+          st.done
+            ? `<span class="badge badge-ok" style="align-self:flex-start">انجام شد</span>`
+            : `<button type="button" class="btn btn-secondary btn-xs" style="align-self:flex-start" data-ob-act="${st.act}">${esc(st.cta)}</button>`
+        }
+      </div>
+    `
+      )
+      .join("");
+  }
+
   function renderOverview() {
     const s = state.overview?.stats;
     if (!s) return;
@@ -167,6 +276,10 @@
     $("kpi-success").textContent = s.total_success;
     $("kpi-errors").textContent = s.total_errors;
     $("kpi-latency").textContent = s.recent_avg_latency_ms;
+
+    const hasEnabledKeys = s.active_keys > 0;
+    $("pg-no-keys-banner").hidden = hasEnabledKeys;
+    $("pg-send").disabled = !hasEnabledKeys || Boolean(state.pgAbort);
 
     const logs = state.overview?.recent_logs || [];
     const wrap = $("logs-container");
@@ -193,7 +306,7 @@
               const ok = l.status >= 200 && l.status < 300;
               const statusCls = ok ? "badge-ok" : l.status === 429 ? "badge-warn" : "badge-danger";
               const routeStr = l.upstream_key_name
-                ? `<span class="badge badge-provider">${esc(l.provider || "")}</span> <code dir="ltr">${esc(l.upstream_key_name)}</code> <span class="muted" dir="ltr">(${esc(l.upstream_model || "")})</span>`
+                ? `${providerBadge(l.provider || "")} <code dir="ltr">${esc(l.upstream_key_name)}</code> <span class="muted" dir="ltr">(${esc(l.upstream_model || "")})</span>`
                 : `<span class="muted">—</span>`;
               return `
                 <tr>
@@ -229,7 +342,12 @@
 
   function renderKeys() {
     const container = $("keys-container");
+    const toolbar = $("keys-toolbar");
+    const testAllBtn = $("keys-test-all-btn");
+
     if (!state.keys.length) {
+      toolbar.hidden = true;
+      testAllBtn.hidden = true;
       container.innerHTML = `
         <div class="empty-state">
           <p>هنوز هیچ کلید سرویس‌دهنده‌ای اضافه نکرده‌اید. با یک کلیک کلید رایگان Groq، Google Gemini یا OpenRouter را اضافه کنید.</p>
@@ -240,9 +358,54 @@
       return;
     }
 
+    toolbar.hidden = false;
+    testAllBtn.hidden = false;
+
+    // Build filter chips dynamically from present providers + Cooldown
+    const providers = Array.from(new Set(state.keys.map((k) => k.provider)));
+    const coolingCount = state.keys.filter((k) => k.cooldown_remaining_secs > 0).length;
+    const filters = [
+      { id: "all", label: `همه (${state.keys.length})` },
+      ...providers.map((p) => ({
+        id: p,
+        label: `${p} (${state.keys.filter((k) => k.provider === p).length})`,
+      })),
+    ];
+    if (coolingCount > 0) {
+      filters.push({ id: "__cooling", label: `Cooldown (${coolingCount})` });
+    }
+    if (!filters.some((f) => f.id === state.keyFilter)) {
+      state.keyFilter = "all";
+    }
+
+    $("keys-filter-chips").innerHTML = filters
+      .map(
+        (f) =>
+          `<button type="button" class="chip chip-sm ${state.keyFilter === f.id ? "is-active" : ""}" data-key-filter="${esc(f.id)}">${esc(f.label)}</button>`
+      )
+      .join("");
+
+    const q = state.keySearch.trim().toLowerCase();
+    const visible = state.keys.filter((k) => {
+      if (state.keyFilter === "__cooling" && k.cooldown_remaining_secs <= 0) return false;
+      if (state.keyFilter !== "all" && state.keyFilter !== "__cooling" && k.provider !== state.keyFilter) {
+        return false;
+      }
+      if (q) {
+        const hay = `${k.name} ${k.provider} ${k.default_model} ${k.base_url}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (!visible.length) {
+      container.innerHTML = `<div class="empty-state"><p>هیچ کلیدی با این فیلتر یا جستجو پیدا نشد.</p></div>`;
+      return;
+    }
+
     container.innerHTML = `
       <div class="keys-list">
-        ${state.keys
+        ${visible
           .map((k) => {
             let statusHtml = `<span class="badge badge-ok">سالم</span>`;
             if (!k.enabled) {
@@ -264,7 +427,7 @@
                 <div class="key-card-top">
                   <div class="key-card-title">
                     <strong dir="ltr">${esc(k.name)}</strong>
-                    <span class="badge badge-provider">${esc(k.provider)}</span>
+                    ${providerBadge(k.provider)}
                     ${statusHtml}
                     ${modelCds}
                   </div>
@@ -302,6 +465,8 @@
       return;
     }
 
+    const keyById = new Map(state.keys.map((k) => [k.id, k]));
+
     container.innerHTML = state.pools
       .map((p) => {
         const stratLabel =
@@ -312,20 +477,32 @@
 
         let membersHtml = "";
         if (!p.members.length && p.name === "auto") {
-          membersHtml = `<div class="muted" style="font-size:12.5px">حالت خودکار: همه کلیدهای فعال از تمام پرووایدرها را به‌صورت خودکار ترکیب می‌کند.</div>`;
+          const activeCount = state.keys.filter((k) => k.enabled).length;
+          membersHtml = `<div class="muted" style="font-size:12.5px">حالت خودکار: همه <strong>${activeCount}</strong> کلید فعال از تمام پرووایدرها را به‌صورت خودکار ترکیب می‌کند.</div>`;
         } else if (!p.members.length) {
-          membersHtml = `<div class="muted" style="font-size:12.5px">هنوز عضوی اضافه نشده است.</div>`;
+          membersHtml = `<div class="muted" style="font-size:12.5px">هنوز عضوی اضافه نشده است. روی «ویرایش» بزنید و کلیدها را اضافه کنید.</div>`;
         } else {
           membersHtml = `
             <div class="pool-chain">
               ${p.members
                 .map((m) => {
                   const effModel = m.model_override || m.key_default_model;
+                  const keyObj = keyById.get(m.upstream_key_id);
+                  let dotCls = "dot-ok";
+                  let dotTitle = "سالم";
+                  if (!m.enabled || !m.key_enabled) {
+                    dotCls = "dot-off";
+                    dotTitle = "غیرفعال";
+                  } else if (keyObj && keyObj.cooldown_remaining_secs > 0) {
+                    dotCls = "dot-warn";
+                    dotTitle = `Cooldown (${keyObj.cooldown_remaining_secs}s)`;
+                  }
                   return `
                     <div class="pool-member-pill">
                       <div style="display:flex;align-items:center;gap:6px;min-width:0">
+                        <span class="dot ${dotCls}" title="${esc(dotTitle)}"></span>
                         <span class="badge badge-neutral tabular-nums">#${m.priority}</span>
-                        <span class="badge badge-provider">${esc(m.provider)}</span>
+                        ${providerBadge(m.provider)}
                         <strong dir="ltr">${esc(m.upstream_key_name)}</strong>
                       </div>
                       <code class="muted" dir="ltr">${esc(effModel)}</code>
@@ -348,6 +525,7 @@
                 </div>
               </div>
               <div class="row-actions">
+                <button type="button" class="btn btn-secondary btn-xs" data-pool-act="play" data-name="${esc(p.name)}">تست</button>
                 <button type="button" class="btn btn-secondary btn-xs" data-pool-act="edit" data-id="${esc(p.id)}">ویرایش</button>
                 <button type="button" class="btn btn-danger btn-xs" data-pool-act="delete" data-id="${esc(p.id)}">حذف</button>
               </div>
@@ -412,11 +590,14 @@
   function renderSnippet() {
     const base = `${window.location.origin}/v1`;
     const sampleModel = state.pools[0]?.name || "auto";
+    const apiKey = state.sessionClientKey || "YOUR_GATEWAY_KEY";
+    $("snippet-live-badge").hidden = !state.sessionClientKey;
+
     const snippets = {
-      curl: `curl ${base}/chat/completions \\\n  -H "Authorization: Bearer YOUR_GATEWAY_KEY" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "${sampleModel}",\n    "messages": [{"role": "user", "content": "Hello!"}],\n    "stream": true\n  }'`,
-      python: `from openai import OpenAI\n\nclient = OpenAI(\n    base_url="${base}",\n    api_key="YOUR_GATEWAY_KEY",\n)\n\nres = client.chat.completions.create(\n    model="${sampleModel}",\n    messages=[{"role": "user", "content": "Hello!"}],\n)\nprint(res.choices[0].message.content)`,
-      js: `import OpenAI from "openai";\n\nconst client = new OpenAI({\n  baseURL: "${base}",\n  apiKey: "YOUR_GATEWAY_KEY",\n});\n\nconst res = await client.chat.completions.create({\n  model: "${sampleModel}",\n  messages: [{ role: "user", content: "Hello!" }],\n});\nconsole.log(res.choices[0].message.content);`,
-      openwebui: `OpenAI API Base URL:\n  ${base}\n\nAPI Key:\n  YOUR_GATEWAY_KEY\n\nModels available automatically via GET ${base}/models:\n  - ${sampleModel} (virtual combined pool)\n  - key:<key-name> (direct specific key)\n  - <provider>:<model> (rotate across all keys of that provider)`,
+      curl: `curl ${base}/chat/completions \\\n  -H "Authorization: Bearer ${apiKey}" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "model": "${sampleModel}",\n    "messages": [{"role": "user", "content": "Hello!"}],\n    "stream": true\n  }'`,
+      python: `from openai import OpenAI\n\nclient = OpenAI(\n    base_url="${base}",\n    api_key="${apiKey}",\n)\n\nres = client.chat.completions.create(\n    model="${sampleModel}",\n    messages=[{"role": "user", "content": "Hello!"}],\n)\nprint(res.choices[0].message.content)`,
+      js: `import OpenAI from "openai";\n\nconst client = new OpenAI({\n  baseURL: "${base}",\n  apiKey: "${apiKey}",\n});\n\nconst res = await client.chat.completions.create({\n  model: "${sampleModel}",\n  messages: [{ role: "user", content: "Hello!" }],\n});\nconsole.log(res.choices[0].message.content);`,
+      openwebui: `OpenAI API Base URL:\n  ${base}\n\nAPI Key:\n  ${apiKey}\n\nModels available automatically via GET ${base}/models:\n  - ${sampleModel} (virtual combined pool)\n  - key:<key-name> (direct specific key)\n  - <provider>:<model> (rotate across all keys of that provider)`,
     };
     $("snippet-code").textContent = snippets[state.snippet] || snippets.curl;
   }
@@ -434,6 +615,18 @@
     const active = state.presets.find((p) => p.id === selectedId);
     $("kf-preset-hint").textContent = active ? active.docs_hint : "";
     $("kf-cf-wrap").hidden = !(active && active.needs_account_id);
+
+    const consoleUrl = PROVIDER_CONSOLES[selectedId];
+    const link = $("kf-console-link");
+    if (consoleUrl) {
+      link.href = consoleUrl;
+      link.hidden = false;
+    } else {
+      link.hidden = true;
+    }
+
+    // Open advanced section automatically for custom provider (needs Base URL)
+    $("kf-advanced").open = selectedId === "custom";
   }
 
   function applyPresetDefaults(presetId) {
@@ -455,6 +648,7 @@
   function openKeyDialog(existing) {
     $("kf-error").hidden = true;
     $("kf-cf-account").value = "";
+    $("kf-api-key").type = "password";
     if (existing) {
       $("key-dialog-title").textContent = `ویرایش کلید ${existing.name}`;
       $("kf-id").value = existing.id;
@@ -469,7 +663,9 @@
       const hasHeaders = existing.extra_headers && Object.keys(existing.extra_headers).length > 0;
       $("kf-headers").value = hasHeaders ? JSON.stringify(existing.extra_headers) : "";
       $("kf-enabled").checked = existing.enabled;
+      $("kf-submit-another").hidden = true;
       renderPresetChips(existing.provider);
+      if (hasHeaders) $("kf-advanced").open = true;
     } else {
       $("key-dialog-title").textContent = "افزودن کلید سرویس‌دهنده";
       $("kf-id").value = "";
@@ -480,34 +676,183 @@
       $("kf-secret-label").textContent = "API Key";
       $("kf-headers").value = "";
       $("kf-enabled").checked = true;
+      $("kf-submit-another").hidden = false;
       applyPresetDefaults("groq");
     }
     $("key-dialog").showModal();
   }
 
+  async function saveKeyForm(keepOpenForAnother = false) {
+    const errBox = $("kf-error");
+    errBox.hidden = true;
+    const submitBtn = $("kf-submit");
+    const anotherBtn = $("kf-submit-another");
+
+    let extraHeaders = {};
+    const rawHeaders = $("kf-headers").value.trim();
+    if (rawHeaders) {
+      try {
+        const parsed = JSON.parse(rawHeaders);
+        if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+          throw new Error("هدرهای اضافی باید JSON Object باشد");
+        }
+        extraHeaders = parsed;
+      } catch (err) {
+        errBox.textContent = err.message;
+        errBox.hidden = false;
+        return;
+      }
+    }
+
+    const id = $("kf-id").value;
+    const payload = {
+      name: $("kf-name").value.trim(),
+      provider: state.activePresetId,
+      base_url: $("kf-base-url").value.trim(),
+      default_model: $("kf-model").value.trim(),
+      extra_headers: extraHeaders,
+      enabled: $("kf-enabled").checked,
+    };
+    const rawKey = $("kf-api-key").value.trim();
+    if (id) {
+      if (rawKey) payload.api_key = rawKey;
+    } else {
+      payload.api_key = rawKey;
+    }
+
+    submitBtn.disabled = true;
+    anotherBtn.disabled = true;
+    try {
+      if (id) {
+        await api(`/admin/api/keys/${encodeURIComponent(id)}`, {
+          method: "PUT",
+          body: JSON.stringify(payload),
+        });
+        toast("کلید بروزرسانی شد");
+        $("key-dialog").close();
+      } else {
+        await api("/admin/api/keys", {
+          method: "POST",
+          body: JSON.stringify(payload),
+        });
+        toast(`کلید ${payload.name} اضافه شد`);
+        await refreshAll();
+        if (keepOpenForAnother) {
+          $("kf-api-key").value = "";
+          const count = state.keys.filter((k) => k.provider === state.activePresetId).length + 1;
+          const nextName = `${state.activePresetId}-${count}`;
+          $("kf-name").value = nextName;
+          state.autoFilledKeyName = nextName;
+          $("kf-api-key").focus();
+          return;
+        }
+        $("key-dialog").close();
+      }
+      await refreshAll();
+    } catch (err) {
+      errBox.textContent = err.message;
+      errBox.hidden = false;
+      if (err.message.includes("Base URL") || err.message.includes("ACCOUNT_ID")) {
+        $("kf-advanced").open = true;
+      }
+    } finally {
+      submitBtn.disabled = false;
+      anotherBtn.disabled = false;
+    }
+  }
+
   // Pool Dialog Helpers
+  function renumberMemberPriorities() {
+    const rows = Array.from(document.querySelectorAll("#pf-members-list .member-row"));
+    rows.forEach((row, idx) => {
+      row.querySelector(".mr-prio").value = (idx + 1) * 10;
+    });
+  }
+
+  function updateMemberModelPlaceholder(row) {
+    const keyId = row.querySelector(".mr-key").value;
+    const keyObj = state.keys.find((k) => k.id === keyId);
+    const input = row.querySelector(".mr-model");
+    input.placeholder = keyObj ? `پیش‌فرض: ${keyObj.default_model}` : "مدل دلخواه (اختیاری)";
+  }
+
   function addMemberRow(member = null) {
     const list = $("pf-members-list");
     if (!state.keys.length) {
       list.innerHTML = `<div class="muted" style="font-size:12.5px">ابتدا حداقل یک کلید در بخش «کلیدهای سرویس‌دهنده» بسازید.</div>`;
       return;
     }
+    // Remove empty hint if present
+    const emptyHint = list.querySelector(".pf-empty-hint");
+    if (emptyHint) emptyHint.remove();
+
     const row = document.createElement("div");
     row.className = "member-row";
     const keyOpts = state.keys
       .map(
         (k) =>
-          `<option value="${esc(k.id)}" ${member && member.upstream_key_id === k.id ? "selected" : ""}>[${esc(k.provider)}] ${esc(k.name)} (${esc(k.default_model)})</option>`
+          `<option value="${esc(k.id)}" ${member && member.upstream_key_id === k.id ? "selected" : ""}>[${esc(k.provider)}] ${esc(k.name)}</option>`
       )
       .join("");
     row.innerHTML = `
+      <div class="reorder-group">
+        <button type="button" class="btn btn-ghost btn-xs mr-up" title="اولویت بالاتر" aria-label="انتقال به بالا">↑</button>
+        <button type="button" class="btn btn-ghost btn-xs mr-down" title="اولویت پایین‌تر" aria-label="انتقال به پایین">↓</button>
+      </div>
       <select class="mr-key" aria-label="کلید سرویس‌دهنده" dir="ltr">${keyOpts}</select>
-      <input class="mr-model" type="text" placeholder="مدل دلخواه (اختیاری)" value="${esc(member?.model_override || "")}" dir="ltr">
-      <input class="mr-prio" type="number" value="${member ? member.priority : (list.children.length + 1) * 10}" min="1" max="9999" title="اولویت (عدد کمتر = اولویت بالاتر)" dir="ltr">
+      <input class="mr-model" type="text" value="${esc(member?.model_override || "")}" dir="ltr">
+      <input class="mr-prio" type="number" inputmode="numeric" value="${member ? member.priority : (list.querySelectorAll(".member-row").length + 1) * 10}" min="1" max="9999" title="اولویت" dir="ltr">
       <button type="button" class="btn btn-danger btn-xs mr-del">حذف</button>
     `;
-    row.querySelector(".mr-del").addEventListener("click", () => row.remove());
+    updateMemberModelPlaceholder(row);
+    row.querySelector(".mr-key").addEventListener("change", () => updateMemberModelPlaceholder(row));
+    row.querySelector(".mr-del").addEventListener("click", () => {
+      row.remove();
+      renumberMemberPriorities();
+    });
+    row.querySelector(".mr-up").addEventListener("click", () => {
+      const prev = row.previousElementSibling;
+      if (prev) {
+        list.insertBefore(row, prev);
+        renumberMemberPriorities();
+      }
+    });
+    row.querySelector(".mr-down").addEventListener("click", () => {
+      const next = row.nextElementSibling;
+      if (next) {
+        list.insertBefore(next, row);
+        renumberMemberPriorities();
+      }
+    });
     list.appendChild(row);
+  }
+
+  function addAllEnabledKeysToPool() {
+    const enabledKeys = state.keys.filter((k) => k.enabled);
+    if (!enabledKeys.length) {
+      toast("هیچ کلید فعالی وجود ندارد", "err");
+      return;
+    }
+    const existingKeyIds = new Set(
+      Array.from(document.querySelectorAll("#pf-members-list .mr-key")).map((el) => el.value)
+    );
+    let added = 0;
+    for (const k of enabledKeys) {
+      if (!existingKeyIds.has(k.id)) {
+        addMemberRow({
+          upstream_key_id: k.id,
+          model_override: "",
+          priority: (document.querySelectorAll("#pf-members-list .member-row").length + 1) * 10,
+        });
+        added += 1;
+      }
+    }
+    if (added > 0) {
+      renumberMemberPriorities();
+      toast(`${added} کلید فعال به استخر اضافه شد`);
+    } else {
+      toast("همه کلیدهای فعال از قبل در این استخر هستند");
+    }
   }
 
   function openPoolDialog(existing) {
@@ -519,7 +864,11 @@
       $("pf-name").value = existing.name;
       $("pf-strategy").value = existing.strategy;
       $("pf-enabled").checked = existing.enabled;
-      (existing.members || []).forEach((m) => addMemberRow(m));
+      if (existing.members?.length) {
+        existing.members.forEach((m) => addMemberRow(m));
+      } else {
+        $("pf-members-list").innerHTML = `<div class="muted pf-empty-hint" style="font-size:12.5px">عضوی انتخاب نشده است. روی «+ افزودن همه کلیدهای فعال» یا «+ افزودن عضو» بزنید.</div>`;
+      }
     } else {
       $("pool-dialog-title").textContent = "ساخت استخر مدل جدید";
       $("pf-id").value = "";
@@ -527,6 +876,7 @@
       $("pf-strategy").value = "priority";
       $("pf-enabled").checked = true;
       if (state.keys.length) addMemberRow(null);
+      else $("pf-members-list").innerHTML = `<div class="muted pf-empty-hint" style="font-size:12.5px">ابتدا کلید سرویس‌دهنده اضافه کنید.</div>`;
     }
     $("pool-dialog").showModal();
   }
@@ -558,10 +908,11 @@
 
   // Playground Streaming Execution
   async function runPlayground(e) {
-    e.preventDefault();
+    if (e) e.preventDefault();
     const prompt = $("pg-prompt").value.trim();
     if (!prompt) {
       toast("متن پیام تستی را وارد کنید", "err");
+      $("pg-prompt").focus();
       return;
     }
 
@@ -574,12 +925,14 @@
     const output = $("pg-output");
     const wrap = $("pg-output-wrap");
     const meta = $("pg-meta");
+    const sendBtn = $("pg-send");
 
-    $("pg-send").disabled = true;
+    sendBtn.disabled = true;
+    sendBtn.innerHTML = `<span class="spinner"></span><span>در حال ارسال...</span>`;
     $("pg-stop").hidden = false;
     wrap.hidden = false;
     meta.hidden = true;
-    output.textContent = "در حال دریافت پاسخ...";
+    output.textContent = "در حال انتظار برای پاسخ از پرووایدر...";
 
     const started = performance.now();
     try {
@@ -613,7 +966,7 @@
       if (prov || keyName) {
         meta.hidden = false;
         meta.innerHTML = `
-          <span class="badge badge-provider">${esc(prov || "")}</span>
+          ${providerBadge(prov || "")}
           <span class="badge badge-neutral" dir="ltr">${esc(keyName || "")}</span>
           <span class="badge badge-neutral" dir="ltr">${esc(upModel || "")}</span>
           <span id="pg-lat" class="badge badge-ok tabular-nums">${Math.round(performance.now() - started)} ms</span>
@@ -661,13 +1014,24 @@
       }
     } finally {
       state.pgAbort = null;
-      $("pg-send").disabled = false;
+      sendBtn.innerHTML = "ارسال تست";
+      sendBtn.disabled = !(state.overview?.stats?.active_keys > 0);
       $("pg-stop").hidden = true;
     }
   }
 
   function bindEvents() {
     setupDialogFallbacks();
+
+    // Password / API key visibility toggles
+    document.querySelectorAll("[data-toggle-secret]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = $(btn.dataset.toggleSecret);
+        if (!target) return;
+        target.type = target.type === "password" ? "text" : "password";
+        target.focus();
+      });
+    });
 
     // Login
     $("login-form").addEventListener("submit", async (e) => {
@@ -676,6 +1040,7 @@
       const errBox = $("login-error");
       errBox.hidden = true;
       btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span><span>در حال ورود...</span>`;
       try {
         await api("/admin/api/login", {
           method: "POST",
@@ -688,6 +1053,7 @@
         errBox.hidden = false;
       } finally {
         btn.disabled = false;
+        btn.textContent = "ورود به پنل";
       }
     });
 
@@ -696,7 +1062,36 @@
       try {
         await api("/admin/api/logout", { method: "POST" });
       } catch {}
+      state.sessionClientKey = "";
       showLogin();
+    });
+
+    // Copy sidebar Base URL
+    $("copy-base-url-btn").addEventListener("click", async () => {
+      const url = `${window.location.origin}/v1`;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast("آدرس Base URL کپی شد");
+      } catch {
+        toast("کپی خودکار ممکن نبود", "err");
+      }
+    });
+
+    // Onboarding actions
+    $("dismiss-onboarding-btn").addEventListener("click", () => {
+      state.onboardingDismissed = true;
+      $("onboarding-card").hidden = true;
+    });
+    $("onboarding-steps").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-ob-act]");
+      if (!btn) return;
+      const act = btn.dataset.obAct;
+      if (act === "add-key") openKeyDialog(null);
+      else if (act === "goto-pools") setTab("pools");
+      else if (act === "goto-clients") {
+        setTab("clients");
+        setTimeout(() => $("client-key-name").focus(), 40);
+      }
     });
 
     // Nav tabs
@@ -707,8 +1102,52 @@
     $("refresh-btn").addEventListener("click", () => refreshAll());
     $("quick-add-key-btn").addEventListener("click", () => openKeyDialog(null));
     $("keys-add-btn").addEventListener("click", () => openKeyDialog(null));
+    $("pg-add-first-key").addEventListener("click", () => openKeyDialog(null));
     $("pools-add-btn").addEventListener("click", () => openPoolDialog(null));
     $("pf-add-member").addEventListener("click", () => addMemberRow(null));
+    $("pf-add-all").addEventListener("click", () => addAllEnabledKeysToPool());
+
+    // Keys Filter & Search
+    $("keys-filter-chips").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-key-filter]");
+      if (!btn) return;
+      state.keyFilter = btn.dataset.keyFilter;
+      renderKeys();
+    });
+    $("keys-search").addEventListener("input", (e) => {
+      state.keySearch = e.target.value;
+      renderKeys();
+    });
+
+    // Test All Active Keys
+    $("keys-test-all-btn").addEventListener("click", async () => {
+      const active = state.keys.filter((k) => k.enabled);
+      if (!active.length) {
+        toast("کلید فعالی برای تست وجود ندارد", "err");
+        return;
+      }
+      const btn = $("keys-test-all-btn");
+      btn.disabled = true;
+      btn.innerHTML = `<span class="spinner"></span><span>تست ${active.length} کلید...</span>`;
+      let okCount = 0;
+      try {
+        await Promise.all(
+          active.map(async (k) => {
+            try {
+              const r = await api(`/admin/api/keys/${encodeURIComponent(k.id)}/test`, {
+                method: "POST",
+              });
+              if (r.ok) okCount += 1;
+            } catch {}
+          })
+        );
+        toast(`نتیجه تست: ${okCount} از ${active.length} کلید سالم بود`, okCount === active.length ? "ok" : "err");
+        await refreshAll();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "تست همه کلیدهای فعال";
+      }
+    });
 
     // Preset selection inside key modal
     $("preset-chips").addEventListener("click", (e) => {
@@ -726,71 +1165,18 @@
       }
     });
 
-    // Key Form Submit
-    $("key-form").addEventListener("submit", async (e) => {
+    // Key Form Submit & Save+Another
+    $("key-form").addEventListener("submit", (e) => {
       e.preventDefault();
-      const errBox = $("kf-error");
-      errBox.hidden = true;
-      const submitBtn = $("kf-submit");
-
-      let extraHeaders = {};
-      const rawHeaders = $("kf-headers").value.trim();
-      if (rawHeaders) {
-        try {
-          const parsed = JSON.parse(rawHeaders);
-          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
-            throw new Error("هدرهای اضافی باید JSON Object باشد");
-          }
-          extraHeaders = parsed;
-        } catch (err) {
-          errBox.textContent = err.message;
-          errBox.hidden = false;
-          return;
-        }
-      }
-
-      const id = $("kf-id").value;
-      const payload = {
-        name: $("kf-name").value.trim(),
-        provider: state.activePresetId,
-        base_url: $("kf-base-url").value.trim(),
-        default_model: $("kf-model").value.trim(),
-        extra_headers: extraHeaders,
-        enabled: $("kf-enabled").checked,
-      };
-      const rawKey = $("kf-api-key").value.trim();
-      if (id) {
-        if (rawKey) payload.api_key = rawKey;
-      } else {
-        payload.api_key = rawKey;
-      }
-
-      submitBtn.disabled = true;
-      try {
-        if (id) {
-          await api(`/admin/api/keys/${encodeURIComponent(id)}`, {
-            method: "PUT",
-            body: JSON.stringify(payload),
-          });
-          toast("کلید بروزرسانی شد");
-        } else {
-          await api("/admin/api/keys", {
-            method: "POST",
-            body: JSON.stringify(payload),
-          });
-          toast("کلید جدید اضافه شد");
-        }
-        $("key-dialog").close();
-        await refreshAll();
-      } catch (err) {
-        errBox.textContent = err.message;
-        errBox.hidden = false;
-      } finally {
-        submitBtn.disabled = false;
+      saveKeyForm(false);
+    });
+    $("kf-submit-another").addEventListener("click", () => {
+      if ($("key-form").reportValidity()) {
+        saveKeyForm(true);
       }
     });
 
-    // Key Table Actions
+    // Key Card Actions
     $("keys-container").addEventListener("click", async (e) => {
       const btn = e.target.closest("[data-key-act]");
       if (!btn) return;
@@ -804,7 +1190,20 @@
         return;
       }
 
+      if (act === "delete") {
+        const ok = await confirmAction(
+          "حذف کلید سرویس‌دهنده",
+          `کلید «${key.name}» حذف شود؟ این کلید از تمام استخرها نیز خارج می‌شود.`,
+          "حذف کلید"
+        );
+        if (!ok) return;
+      }
+
+      const prevHtml = btn.innerHTML;
       btn.disabled = true;
+      if (act === "test") {
+        btn.innerHTML = `<span class="spinner"></span><span>تست...</span>`;
+      }
       try {
         if (act === "test") {
           const res = await api(`/admin/api/keys/${encodeURIComponent(id)}/test`, {
@@ -837,7 +1236,6 @@
           toast(key.enabled ? "کلید غیرفعال شد" : "کلید فعال شد");
           await refreshAll();
         } else if (act === "delete") {
-          if (!window.confirm(`کلید "${key.name}" حذف شود؟`)) return;
           await api(`/admin/api/keys/${encodeURIComponent(id)}`, { method: "DELETE" });
           toast("کلید حذف شد");
           await refreshAll();
@@ -846,6 +1244,7 @@
         toast(err.message, "err");
       } finally {
         btn.disabled = false;
+        btn.innerHTML = prevHtml;
       }
     });
 
@@ -903,6 +1302,13 @@
       const btn = e.target.closest("[data-pool-act]");
       if (!btn) return;
       const act = btn.dataset.poolAct;
+      if (act === "play") {
+        const poolName = btn.dataset.name;
+        setTab("overview");
+        if (poolName) $("pg-model").value = poolName;
+        $("pg-prompt").focus();
+        return;
+      }
       const id = btn.dataset.id;
       const pool = state.pools.find((p) => p.id === id);
       if (!pool) return;
@@ -910,7 +1316,12 @@
       if (act === "edit") {
         openPoolDialog(pool);
       } else if (act === "delete") {
-        if (!window.confirm(`استخر "${pool.name}" حذف شود؟`)) return;
+        const ok = await confirmAction(
+          "حذف استخر مدل",
+          `استخر «${pool.name}» برای همیشه حذف شود؟`,
+          "حذف استخر"
+        );
+        if (!ok) return;
         try {
           await api(`/admin/api/pools/${encodeURIComponent(id)}`, { method: "DELETE" });
           toast("استخر حذف شد");
@@ -933,6 +1344,7 @@
           body: JSON.stringify({ name }),
         });
         input.value = "";
+        state.sessionClientKey = res.raw_key;
         $("secret-raw-value").textContent = res.raw_key;
         $("secret-dialog").showModal();
         await refreshAll();
@@ -964,7 +1376,12 @@
           });
           toast(currentlyEnabled ? "کلید غیرفعال شد" : "کلید فعال شد");
         } else if (act === "delete") {
-          if (!window.confirm("این کلید کلاینت برای همیشه لغو شود؟")) return;
+          const ok = await confirmAction(
+            "لغو کلید کلاینت",
+            "این کلید کلاینت برای همیشه لغو شود؟ اپ‌هایی که از آن استفاده می‌کنند دیگر دسترسی نخواهند داشت.",
+            "لغو و حذف"
+          );
+          if (!ok) return;
           await api(`/admin/api/client-keys/${encodeURIComponent(id)}`, { method: "DELETE" });
           toast("کلید کلاینت حذف شد");
         }
@@ -996,6 +1413,26 @@
 
     // Playground
     $("pg-form").addEventListener("submit", runPlayground);
+    $("pg-prompt").addEventListener("keydown", (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+        e.preventDefault();
+        if (!$("pg-send").disabled) runPlayground();
+      }
+    });
+    document.querySelectorAll("[data-sample-prompt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("pg-prompt").value = btn.dataset.samplePrompt;
+        $("pg-prompt").focus();
+      });
+    });
+    $("pg-copy-btn").addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText($("pg-output").textContent);
+        toast("پاسخ کپی شد");
+      } catch {
+        toast("کپی خودکار ممکن نبود", "err");
+      }
+    });
     $("pg-stop").addEventListener("click", () => {
       if (state.pgAbort) state.pgAbort.abort();
     });
